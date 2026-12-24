@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Квартплата — телефон</title>
+<style>
+  body { font-family: Arial, sans-serif; margin: 16px; max-width: 420px; }
+  h1 { font-size: 20px; }
+  label { display: block; margin-top: 10px; }
+  input { width: 100%; padding: 8px; box-sizing: border-box; font-size: 16px; }
+  .buttons { margin-top: 14px; display: flex; gap: 10px; }
+  button { padding: 10px 16px; font-size: 16px; }
+  #result { margin-top: 14px; font-weight: bold; }
+  #history { margin-top: 20px; }
+  .entry { border-bottom: 1px solid #ccc; padding: 6px 0; }
+  #version { margin-top: 24px; color: #555; font-size: 14px; }
+</style>
+</head>
+<body>
+<h1>Биллинг дома «Квартплата»</h1>
+
+<label>Счёт
+  <input id="account" type="text">
+</label>
+<label>Площадь
+  <input id="area" type="text">
+</label>
+<label>Жильцы
+  <input id="people" type="text">
+</label>
+<label>Сотрудник
+  <input id="employee" type="text">
+</label>
+
+<div class="buttons">
+  <button id="calc">Рассчитать</button>
+  <button id="clear">Очистить</button>
+</div>
+
+<div id="result"></div>
+
+<h2>История</h2>
+<div id="history"></div>
+
+<div id="version">v0.2.0_dev</div>
+
+<script>
+const STORAGE_KEY = "kvarplata_history";
+
+function loadHistory() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  return raw ? JSON.parse(raw) : [];
+}
+
+function saveHistory(list) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+}
+
+function renderHistory() {
+  const list = loadHistory();
+  const box = document.getElementById("history");
+  if (list.length === 0) {
+    box.textContent = "История пуста";
+    return;
+  }
+  box.innerHTML = "";
+  list.forEach(item => {
+    const div = document.createElement("div");
+    div.className = "entry";
+    div.textContent = item.time + " " + item.employee + " " +
+      item.account + ", " + item.area + ", " + item.people +
+      " — Начисление по лицевому счёту: " + item.sum;
+    box.appendChild(div);
+  });
+}
+
+function nowTime() {
+  const d = new Date();
+  return d.toLocaleString("ru-RU");
+}
+
+document.getElementById("calc").addEventListener("click", () => {
+  const account = document.getElementById("account").value.trim();
+  const area = document.getElementById("area").value.trim();
+  const people = document.getElementById("people").value.trim();
+  const employee = document.getElementById("employee").value.trim();
+
+  const areaNum = Number(area);
+  const peopleNum = Number(people);
+
+  if (!account || !area || !people ||
+      isNaN(areaNum) || isNaN(peopleNum) ||
+      areaNum <= 0 || peopleNum <= 0) {
+    document.getElementById("result").textContent = "Ввод не принят";
+    return;
+  }
+
+  const sum = areaNum * 48 + peopleNum * 80;
+  document.getElementById("result").textContent =
+    "Начисление по лицевому счёту: " + sum;
+
+  const list = loadHistory();
+  list.push({
+    time: nowTime(),
+    employee: employee,
+    account: account,
+    area: area,
+    people: people,
+    sum: sum
+  });
+  saveHistory(list);
+  renderHistory();
+});
+
+document.getElementById("clear").addEventListener("click", () => {
+  saveHistory([]);
+  document.getElementById("result").textContent = "";
+  renderHistory();
+});
+
+renderHistory();
+</script>
+</body>
+</html>
