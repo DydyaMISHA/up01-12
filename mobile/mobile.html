@@ -14,6 +14,7 @@
   #result { margin-top: 14px; font-weight: bold; }
   #history { margin-top: 20px; }
   .entry { border-bottom: 1px solid #ccc; padding: 6px 0; }
+  #journal { background: #f4f4f4; padding: 8px; font-size: 13px; white-space: pre-wrap; }
   #version { margin-top: 24px; color: #555; font-size: 14px; }
 </style>
 </head>
@@ -43,18 +44,31 @@
 <h2>История</h2>
 <div id="history"></div>
 
-<div id="version">v0.2.0_dev</div>
+<h2>Журнал</h2>
+<pre id="journal"></pre>
+
+<div id="version">v0.2.1_dev</div>
 
 <script>
-const STORAGE_KEY = "kvarplata_history";
+const HISTORY_KEY = "kvarplata_history";
+const JOURNAL_KEY = "kvarplata_journal";
 
 function loadHistory() {
-  const raw = localStorage.getItem(STORAGE_KEY);
+  const raw = localStorage.getItem(HISTORY_KEY);
   return raw ? JSON.parse(raw) : [];
 }
-
 function saveHistory(list) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
+}
+function loadJournal() {
+  const raw = localStorage.getItem(JOURNAL_KEY);
+  return raw ? JSON.parse(raw) : [];
+}
+function saveJournal(list) {
+  localStorage.setItem(JOURNAL_KEY, JSON.stringify(list));
+}
+function nowTime() {
+  return new Date().toLocaleString("ru-RU");
 }
 
 function renderHistory() {
@@ -75,9 +89,8 @@ function renderHistory() {
   });
 }
 
-function nowTime() {
-  const d = new Date();
-  return d.toLocaleString("ru-RU");
+function renderJournal() {
+  document.getElementById("journal").textContent = loadJournal().join("\n");
 }
 
 document.getElementById("calc").addEventListener("click", () => {
@@ -93,6 +106,10 @@ document.getElementById("calc").addEventListener("click", () => {
       isNaN(areaNum) || isNaN(peopleNum) ||
       areaNum <= 0 || peopleNum <= 0) {
     document.getElementById("result").textContent = "Ввод не принят";
+    const journal = loadJournal();
+    journal.push(nowTime() + " [ERROR] Ввод не принят");
+    saveJournal(journal);
+    renderJournal();
     return;
   }
 
@@ -100,8 +117,8 @@ document.getElementById("calc").addEventListener("click", () => {
   document.getElementById("result").textContent =
     "Начисление по лицевому счёту: " + sum;
 
-  const list = loadHistory();
-  list.push({
+  const history = loadHistory();
+  history.push({
     time: nowTime(),
     employee: employee,
     account: account,
@@ -109,17 +126,26 @@ document.getElementById("calc").addEventListener("click", () => {
     people: people,
     sum: sum
   });
-  saveHistory(list);
+  saveHistory(history);
+
+  const journal = loadJournal();
+  journal.push(nowTime() + " [INFO] " + account + ", " + area + ", " + people +
+    " — Начисление по лицевому счёту: " + sum);
+  saveJournal(journal);
+
   renderHistory();
+  renderJournal();
 });
 
 document.getElementById("clear").addEventListener("click", () => {
   saveHistory([]);
   document.getElementById("result").textContent = "";
   renderHistory();
+  // журнал не трогаем — renderJournal() не вызываем
 });
 
 renderHistory();
+renderJournal();
 </script>
 </body>
 </html>
